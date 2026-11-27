@@ -101,6 +101,7 @@ bundle exec annotate --models
 - `spec`: testes de models, services, policies e requests.
 - `shared`: Outbox, transporte RabbitMQ, migrations e tasks compartilhadas.
 - `services/triagem`: aplicação Rails API com banco e Outbox independentes.
+- `app/models/consulta_projection.rb`: read model local, atualizado pela fila `psiline.read_model`.
 
 Só o admin cria professores e exclui registros. Professores acompanham seus supervisionados; estagiários criam e editam suas consultas em aberto. Usuários com vínculos não podem ser excluídos e podem ser desativados pelo admin. Conflitos de agenda são verificados pelos services e por constraints do PostgreSQL.
 
@@ -127,3 +128,5 @@ Uma consulta nasce `pendente_triagem` (o horário já conta como ocupado) e só 
 ## Próximos passos
 
 Construir a home de escolha de perfil e as telas de admin, professor e estudante com Hotwire/Tailwind, reutilizando os models, services e policies. A autenticação HTML por sessão deverá ser integrada ao Devise com proteção CSRF; os endpoints da API usam JWT.
+
+O read model pode ser iniciado no Compose com o serviço `read-model-consumer`. A consulta projetada fica disponível em `GET /api/v1/consulta_projections/:id` e não acessa o banco da triagem.

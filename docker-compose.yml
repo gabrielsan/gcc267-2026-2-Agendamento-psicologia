@@ -200,6 +200,16 @@ services:
       start_period: 30s
       retries: 3
 
+  read-model-consumer:
+    <<: *app
+    environment: *agendamento-env
+    depends_on:
+      agendamento-setup:
+        condition: service_completed_successfully
+      messaging-setup:
+        condition: service_completed_successfully
+    command: ["bundle", "exec", "rake", "read_model:consume"]
+
 volumes:
   postgres_data:
   triagem_postgres_data:

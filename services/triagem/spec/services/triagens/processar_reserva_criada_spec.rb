@@ -38,7 +38,7 @@ RSpec.describe Triagens::ProcessarReservaCriada do
       evento = OutboxEvent.find_by!(consulta_id: 10)
       expect(evento.event_type).to eq("triagem.aprovada")
       expect(evento.published_at).to be_nil
-      expect(evento.payload).to include("consulta_id" => 10, "causation_id" => envelope.event_id, "event_version" => 1)
+      expect(evento.payload).to include("consulta_id" => 10, "causation_id" => envelope.event_id, "version" => 1, "producer" => "triagem")
     end
   end
 

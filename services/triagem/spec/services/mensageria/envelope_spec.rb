@@ -9,7 +9,7 @@ RSpec.describe Mensageria::Envelope do
 
     expect(envelope.event_type).to eq("consulta.reserva_criada")
     expect(envelope.consulta_id).to eq(7)
-    expect(envelope.event_version).to eq(1)
+    expect(envelope.version).to eq(1)
     expect(envelope.data).to eq("sala" => "Sala 1")
     expect(envelope.occurred_at).to be_a(Time)
   end
@@ -29,7 +29,7 @@ RSpec.describe Mensageria::Envelope do
   end
 
   it "rejeita versão não suportada" do
-    expect { described_class.parse(hash.merge("event_version" => 99).to_json) }
+    expect { described_class.parse(hash.merge("version" => 99).to_json) }
       .to raise_error(Mensageria::EnvelopeInvalido, /versão/)
   end
 end

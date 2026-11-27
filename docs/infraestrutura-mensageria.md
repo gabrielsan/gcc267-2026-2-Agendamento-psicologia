@@ -128,6 +128,10 @@ docker compose exec -e RAILS_ENV=test -e RABBITMQ_TEST_URL=amqp://psiline:psilin
 
 Se alterar as credenciais locais, ajuste esses comandos. O CI usa um vhost de teste isolado e executa os testes reais. A suite cobre atomicidade, rollback, envelopes, eventos de dominio, retentativas, confirm negativo, mensagem sem rota, concorrencia entre workers, dead-letter e roteamento real para as filas. Sem `RABBITMQ_TEST_URL`, apenas os testes de integracao com broker ficam pendentes.
 
+## Read model
+
+A fila durável `psiline.read_model` recebe os cinco eventos do contrato. O serviço `read-model-consumer` grava a projeção local em `consulta_projections` e registra cada `event_id` em `read_model_events`, garantindo que redelivery não duplique efeitos. A leitura da projeção fica em `GET /api/v1/consulta_projections/:id`.
+
 ## Divisao com os colegas
 
 - Parte 1: evoluir `Consultas::Agendar`/`Atualizar`, os estados e endpoints; manter `RegistrarEvento` dentro da transacao. Nao conectar ao banco da triagem.
