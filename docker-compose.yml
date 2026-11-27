@@ -24,6 +24,11 @@ x-triagem-env: &triagem-env
   DATABASE_NAME: psiline_triagem_development
   DATABASE_TEST_NAME: psiline_triagem_test
   RABBITMQ_URL: amqp://${RABBITMQ_USER:-psiline}:${RABBITMQ_PASSWORD:-psiline_local}@rabbitmq:5672/psiline
+  EVENTS_EXCHANGE: psiline.events
+  EVENTS_DLX: psiline.dead
+  TRIAGEM_QUEUE: psiline.triagem
+  TRIAGEM_DLQ: psiline.triagem.dead
+  DECLARE_TOPOLOGY: "false"
 
 x-worker-health: &worker-health
   test: ["CMD", "ruby", "-e", "exit(File.exist?('tmp/outbox-heartbeat') && Time.now - File.mtime('tmp/outbox-heartbeat') < 120 ? 0 : 1)"]
@@ -165,8 +170,19 @@ services:
         condition: service_completed_successfully
       messaging-setup:
         condition: service_completed_successfully
-    command: ["bundle", "exec", "rake", "messaging:publish"]
+    command: ["bundle", "exec", "rake", "triagem:publicador"]
     healthcheck: *worker-health
+
+  triagem-consumer:
+    <<: *app
+    working_dir: /rails/services/triagem
+    environment: *triagem-env
+    depends_on:
+      triagem-setup:
+        condition: service_completed_successfully
+      messaging-setup:
+        condition: service_completed_successfully
+    command: ["bundle", "exec", "rake", "triagem:consumidor"]
 
   agendamento-saga-consumer:
     <<: *app
