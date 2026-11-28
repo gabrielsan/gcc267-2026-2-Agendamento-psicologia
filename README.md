@@ -4,7 +4,7 @@ Aplicação Rails da disciplina GCC267 (2026/2), reunindo a base Hotwire/Tailwin
 
 ## Sprint 2: Infraestrutura e Mensageria
 
-A Parte 2 inclui dois serviços com bancos separados, RabbitMQ, filas duráveis, Outbox transacional e publicadores com retentativa. O serviço de triagem é uma base para a implementação da Parte 3; SAGA, consumidores e read model ainda são trabalhos das outras partes.
+A entrega atual inclui dois serviços com bancos separados, RabbitMQ, filas duráveis, Outbox transacional, publicadores com retentativa, consumidores idempotentes, SAGA com compensação e read model.
 
 ```bash
 docker compose up --build -d --wait
