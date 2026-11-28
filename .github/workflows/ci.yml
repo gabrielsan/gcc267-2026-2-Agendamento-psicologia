@@ -81,7 +81,9 @@ jobs:
 
       - name: Preparar banco isolado de triagem
         working-directory: services/triagem
-        run: ruby bin/rails db:prepare
+        run: |
+          bundle install --jobs 4 --retry 3
+          ruby bin/rails db:prepare
 
       - name: RSpec triagem
         working-directory: services/triagem

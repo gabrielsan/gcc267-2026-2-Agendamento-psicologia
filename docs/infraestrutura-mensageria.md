@@ -2,7 +2,7 @@
 
 ## Escopo e arquitetura
 
-O Compose inicia a aplicacao atual como servico de agendamento (`web`), uma aplicacao Rails API minima em `services/triagem`, um PostgreSQL para cada servico, RabbitMQ e um publicador Outbox por banco. As aplicacoes compartilham imagem, Gemfile/lockfile e biblioteca de transporte em `shared/`; nao compartilham tabelas, conexoes ou credenciais de banco. A triagem possui apenas endpoints de saude e a Outbox: os consumidores, validacoes e SAGA serao implementados na Parte 3.
+O Compose inicia o servico de agendamento (`web`), o servico Rails de triagem em `services/triagem`, um PostgreSQL para cada servico, RabbitMQ, os publicadores Outbox, os consumidores da triagem e da SAGA e o consumidor do read model. As aplicacoes compartilham imagem, Gemfile/lockfile e biblioteca de transporte em `shared/`; nao compartilham tabelas, conexoes ou credenciais de banco.
 
 Os nomes `web` e `db` continuam funcionando para os comandos existentes. O volume PostgreSQL anterior do agendamento e preservado. Os servicos `*-setup` executam migrations uma unica vez por subida e encerram com codigo zero; os servidores e workers aguardam sua conclusao. O `messaging-setup` declara a topologia antes dos publicadores. O agendamento aceita gravacoes mesmo durante uma indisponibilidade posterior do broker.
 
@@ -42,7 +42,7 @@ Exchange topic duravel `psiline.events`. Cada consumidor possui uma fila propria
 | `psiline.agendamento` | `triagem.aprovada`, `triagem.reprovada` |
 | `psiline.read_model` | Os cinco eventos do contrato |
 
-Cada fila possui uma fila duravel `<nome>.dead`, ligada ao exchange topic `psiline.dead`. Um consumidor pode enviar mensagem invalida para ela usando `reject(requeue: false)` ou `nack(requeue: false)`. Falhas transitorias precisam de politica de retentativa do consumidor (Parte 3); nao ha loop de requeue automatico implementado aqui. Nao ha consumidores de negocio rodando nesta entrega, portanto as filas acumulam mensagens ate as proximas partes serem integradas.
+Cada fila possui uma fila duravel `<nome>.dead`, ligada ao exchange topic `psiline.dead`. Um consumidor pode enviar mensagem invalida para ela usando `reject(requeue: false)` ou `nack(requeue: false)`. Falhas transitorias sao reenfileiradas conforme a politica de retentativa do consumidor, e falhas definitivas seguem para a dead-letter queue.
 
 Declaracoes sao idempotentes e tambem executadas pelo publicador ao conectar, permitindo recriar a topologia depois de recuperar o broker. As mensagens sao persistentes e a publicacao usa `mandatory: true`, verifica retornos sem rota e aguarda publisher confirms com limite de 10 segundos. Uma mensagem sem rota ou com confirm negativo nao e marcada como publicada.
 
@@ -128,11 +128,15 @@ docker compose exec -e RAILS_ENV=test -e RABBITMQ_TEST_URL=amqp://psiline:psilin
 
 Se alterar as credenciais locais, ajuste esses comandos. O CI usa um vhost de teste isolado e executa os testes reais. A suite cobre atomicidade, rollback, envelopes, eventos de dominio, retentativas, confirm negativo, mensagem sem rota, concorrencia entre workers, dead-letter e roteamento real para as filas. Sem `RABBITMQ_TEST_URL`, apenas os testes de integracao com broker ficam pendentes.
 
+## Read model
+
+A fila durável `psiline.read_model` recebe os cinco eventos do contrato. O serviço `read-model-consumer` grava a projeção local em `consulta_projections` e registra cada `event_id` em `read_model_events`, garantindo que redelivery não duplique efeitos. A leitura da projeção fica em `GET /api/v1/consulta_projections/:id`.
+
 ## Divisao com os colegas
 
 - Parte 1: evoluir `Consultas::Agendar`/`Atualizar`, os estados e endpoints; manter `RegistrarEvento` dentro da transacao. Nao conectar ao banco da triagem.
-- Parte 3: colocar os models/migrations/consumidores em `services/triagem`; consumir `psiline.triagem`, gravar efeitos e resultados na Outbox local. O consumidor de resultados da SAGA deve atuar no servico de agendamento, sem escrever no banco alheio.
-- Parte 4: consumir `psiline.read_model` e armazenar sua projecao local; nao ler as tabelas do servico vizinho.
+- Parte 3: models, migrations e consumidores em `services/triagem`; consumo de `psiline.triagem`, gravação dos efeitos e resultados na Outbox local. O consumidor de resultados da SAGA atua no serviço de agendamento, sem escrever no banco alheio.
+- Parte 4: consumo de `psiline.read_model` e armazenamento da projeção local; a leitura não acessa as tabelas do serviço vizinho.
 
 As migrations compartilhadas da infraestrutura estao em `shared/migrations`; cada app possui seu `db/schema.rb`. A triagem nao carrega os models, Devise ou assets do agendamento. Compartilhar a biblioteca nao autoriza acessos entre bancos.
 

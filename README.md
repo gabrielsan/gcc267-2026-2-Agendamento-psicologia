@@ -4,7 +4,7 @@ Aplicação Rails da disciplina GCC267 (2026/2), reunindo a base Hotwire/Tailwin
 
 ## Sprint 2: Infraestrutura e Mensageria
 
-A Parte 2 inclui dois serviços com bancos separados, RabbitMQ, filas duráveis, Outbox transacional e publicadores com retentativa. O serviço de triagem é uma base para a implementação da Parte 3; SAGA, consumidores e read model ainda são trabalhos das outras partes.
+A entrega atual inclui dois serviços com bancos separados, RabbitMQ, filas duráveis, Outbox transacional, publicadores com retentativa, consumidores idempotentes, SAGA com compensação e read model.
 
 ```bash
 docker compose up --build -d --wait
@@ -92,19 +92,23 @@ bundle exec annotate --models
 
 ## Organização
 
-- `app/models`: Usuario (STI), Admin, Professor, Estagiario, Consulta e JwtDenylist.
+- `app/models`: Usuario (STI), Admin, Professor, Estagiario, Consulta, ProcessedEvent e JwtDenylist.
 - `app/services/consultas`: agendamento, atualização, disponibilidade e conflitos.
+- `app/services/consultas/saga`: confirmação e compensação da reserva a partir dos resultados da triagem (`triagem.aprovada`/`triagem.reprovada`), e o consumidor da fila `psiline.agendamento`.
 - `app/policies`: permissões e visibilidade por perfil.
 - `app/controllers/api/v1` e `app/serializers`: endpoints e respostas JSON.
 - `app/controllers/application_controller.rb` e `app/views`: base HTML para Hotwire, separada dos controllers da API.
 - `spec`: testes de models, services, policies e requests.
 - `shared`: Outbox, transporte RabbitMQ, migrations e tasks compartilhadas.
 - `services/triagem`: aplicação Rails API com banco e Outbox independentes.
+- `app/models/consulta_projection.rb`: read model local, atualizado pela fila `psiline.read_model`.
 
 Só o admin cria professores e exclui registros. Professores acompanham seus supervisionados; estagiários criam e editam suas consultas em aberto. Usuários com vínculos não podem ser excluídos e podem ser desativados pelo admin. Conflitos de agenda são verificados pelos services e por constraints do PostgreSQL.
 
+Uma consulta nasce `pendente_triagem` (o horário já conta como ocupado) e só vira `agendada` ou é compensada para `cancelada` quando o worker `agendamento-saga-consumer` processa o resultado da triagem (`bundle exec rake saga:consumir`, já incluído no `docker compose up`).
+
 - Referência da API e matriz de permissões: [docs/api.md](docs/api.md).
-- Decisão atual de arquitetura: [ADR 0003](docs/adr/0003-outbox-rabbitmq.md).
+- Decisão atual de arquitetura: [ADR 0003](docs/adr/0003-outbox-rabbitmq.md) e [ADR 0004](docs/adr/0004-reserva-pendente-triagem-saga.md).
 
 ## Variáveis de ambiente
 
@@ -124,3 +128,5 @@ Só o admin cria professores e exclui registros. Professores acompanham seus sup
 ## Próximos passos
 
 Construir a home de escolha de perfil e as telas de admin, professor e estudante com Hotwire/Tailwind, reutilizando os models, services e policies. A autenticação HTML por sessão deverá ser integrada ao Devise com proteção CSRF; os endpoints da API usam JWT.
+
+O read model pode ser iniciado no Compose com o serviço `read-model-consumer`. A consulta projetada fica disponível em `GET /api/v1/consulta_projections/:id` e não acessa o banco da triagem.
