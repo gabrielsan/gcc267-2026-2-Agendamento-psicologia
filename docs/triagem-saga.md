@@ -33,13 +33,13 @@ sequenceDiagram
 
 ## Contrato dos eventos
 
-Todos os eventos usam o mesmo envelope (`event_version` = 1):
+Todos os eventos usam o mesmo envelope (`version` = 1):
 
 | Campo | Descrição |
 |---|---|
 | `event_id` | UUID do evento (chave de idempotência) |
 | `event_type` | Tipo do evento (também é a routing key) |
-| `event_version` | Versão do contrato (inteiro) |
+| `version` | Versão do contrato (inteiro) |
 | `consulta_id` | Identificador da consulta |
 | `occurred_at` | Data/hora de criação, ISO 8601 |
 | `causation_id` | Opcional: `event_id` do evento que causou este |
@@ -61,7 +61,7 @@ Exemplo:
 {
   "event_id": "5b0f9f0e-3a43-4a53-8c1e-0a1a3c0d7f10",
   "event_type": "triagem.reprovada",
-  "event_version": 1,
+  "version": 1,
   "consulta_id": 42,
   "occurred_at": "2026-11-19T13:00:00.000Z",
   "causation_id": "c3f1d2a0-1d5e-4a73-9a52-6a5d7c1a9b00",

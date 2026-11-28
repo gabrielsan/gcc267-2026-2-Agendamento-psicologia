@@ -108,6 +108,27 @@ RSpec.describe "Consultas" do
     end
   end
 
+  describe "GET /api/v1/consulta_projections/:id" do
+    let!(:projection) do
+      ConsultaProjection.create!(consulta_id: "consulta-42", status: "confirmada", saga_status: "confirmada",
+        paciente_nome: "Maria", sala: "Sala 1")
+    end
+
+    it "returns the read model for an authenticated user" do
+      get "/api/v1/consulta_projections/#{projection.consulta_id}", headers: auth_headers(admin)
+
+      expect(response).to have_http_status(:ok)
+      expect(json["consulta"]).to include("consulta_id" => "consulta-42", "status" => "confirmada",
+        "saga_status" => "confirmada", "paciente_nome" => "Maria")
+    end
+
+    it "requires authentication" do
+      get "/api/v1/consulta_projections/#{projection.consulta_id}"
+
+      expect(response).to have_http_status(:unauthorized)
+    end
+  end
+
   describe "PATCH /api/v1/consultas/:id" do
     # A edição cobre o ciclo pós-triagem (agendada em diante); a transição
     # pendente_triagem -> agendada/cancelada é feita pela SAGA, não por PATCH.

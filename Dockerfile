@@ -14,8 +14,11 @@ RUN apt-get update -qq && \
 COPY Gemfile Gemfile.lock ./
 RUN bundle install
 
+COPY services/triagem/Gemfile services/triagem/Gemfile.lock ./services/triagem/
+RUN BUNDLE_GEMFILE=services/triagem/Gemfile bundle install
+
 COPY . .
-RUN chmod +x /rails/bin/*
+RUN find /rails/bin /rails/services -type f -path '*/bin/*' -exec sed -i 's/\r$//' {} + && chmod +x /rails/bin/* /rails/services/triagem/bin/*
 
 EXPOSE 3000
 

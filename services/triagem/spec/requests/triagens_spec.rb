@@ -21,3 +21,12 @@ RSpec.describe "GET /api/v1/triagens/:consulta_id", type: :request do
     expect(response).to have_http_status(:not_found)
   end
 end
+
+RSpec.describe "GET /ready", type: :request do
+  it "confirma que o serviço e o banco estão disponíveis" do
+    get "/ready"
+
+    expect(response).to have_http_status(:ok)
+    expect(response.parsed_body).to include("service" => "triagem", "database" => "ok")
+  end
+end

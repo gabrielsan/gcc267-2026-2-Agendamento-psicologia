@@ -60,8 +60,8 @@ ActiveRecord::Schema[7.1].define(version: 2026_11_19_000003) do
     t.datetime "updated_at", null: false
     t.index ["consulta_id"], name: "index_reservas_triagem_on_consulta_id", unique: true
     t.check_constraint "fim > inicio", name: "reservas_triagem_fim_depois_do_inicio"
-    t.exclusion_constraint "estagiario_id WITH =, tsrange(inicio, fim) WITH &&", where: "tiv", using: :gist, name: "reservas_sem_conflito_estagiario"
-    t.exclusion_constraint "sala WITH =, tsrange(inicio, fim) WITH &&", where: "tiv", using: :gist, name: "reservas_sem_conflito_sala"
+    t.exclusion_constraint "estagiario_id WITH =, tsrange(inicio, fim) WITH &&", where: "ativa", using: :gist, name: "reservas_sem_conflito_estagiario"
+    t.exclusion_constraint "sala WITH =, tsrange(inicio, fim) WITH &&", where: "ativa", using: :gist, name: "reservas_sem_conflito_sala"
   end
 
   create_table "sagas", force: :cascade do |t|

@@ -25,9 +25,9 @@ RSpec.configure { |config| config.include EventosHelper }
 
 RSpec.shared_context "dados de referencia" do
   before do
-    Sala.create!(nome: "Sala 1")
-    Sala.create!(nome: "Sala 2")
-    Supervisao.create!(estagiario_id: 4, professor_id: 2)
-    Supervisao.create!(estagiario_id: 5, professor_id: 2)
+    Sala.find_or_create_by!(nome: "Sala 1") { |sala| sala.ativa = true }
+    Sala.find_or_create_by!(nome: "Sala 2") { |sala| sala.ativa = true }
+    Supervisao.find_or_create_by!(estagiario_id: 4, professor_id: 2) { |supervisao| supervisao.ativa = true }
+    Supervisao.find_or_create_by!(estagiario_id: 5, professor_id: 2) { |supervisao| supervisao.ativa = true }
   end
 end

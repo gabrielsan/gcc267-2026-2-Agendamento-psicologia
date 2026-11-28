@@ -30,6 +30,6 @@ RSpec.describe Mensageria::Envelope do
 
   it "rejeita versão não suportada" do
     expect { described_class.parse(hash.merge("version" => 99).to_json) }
-      .to raise_error(Mensageria::EnvelopeInvalido, /versão/)
+      .to raise_error(Mensageria::EnvelopeInvalido, /version/)
   end
 end
